@@ -494,7 +494,13 @@ function downloadWeekXlsxLocal(wk,arr){
   setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
 render();keepAwake();
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').then(function(r){r.update();}).catch(function(){});
+  var swReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!swReloaded){swReloaded=true;location.reload();}
+  });
+}
 </script>
 </body>
 </html>
