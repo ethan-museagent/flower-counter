@@ -74,6 +74,7 @@
   <div class="tot" id="totals"></div>
   <button id="undo" onclick="undo()">↩ Hoàn tác / 復原</button>
   <button id="minus" onclick="toggleMinus()">−1</button>
+  <button id="clearAll" onclick="askClearAll()">🗑 Xóa / 清除</button>
   <button id="finish" onclick="askFinish()">✓ Xong / 完成</button>
 </div>
 
@@ -99,9 +100,6 @@ var ROWS=[1,2,3,4,5,6,7,8,9,10,11];
 var COLS=[{k:'0',vi:'Nở hết',zh:'全開'},{k:'1',vi:'1 nụ',zh:'1苞'},{k:'2',vi:'2 nụ',zh:'2苞'},{k:'3',vi:'3 nụ',zh:'3苞'},{k:'4',vi:'4 nụ',zh:'4苞'},{k:'5',vi:'5 nụ',zh:'5苞'},{k:'6',vi:'6+ nụ',zh:'6+苞'}];
 var ENDPOINT='https://script.google.com/macros/s/AKfycbyfXTGixYDI_917zrxdb0NzaC2e5d-lY0kQ8UTViWXBwCkpCNnblUJ0rHAlIOMZENHj/exec';
 var state=JSON.parse(localStorage.getItem('demhoa')||'null')||{mode:'A',a:{},b:{},hist:[],last:null};
-// 每次打開清空計數與品種批號，只保留點花人員（週紀錄不刪）
-state.a={};state.b={};state.hist=[];state.last=null;
-state.variety='';state.batch='';state.date=new Date().toISOString().slice(0,10);
 var minus=false, audioCtx=null, activePointers={};
 ['date','counter','variety','batch'].forEach(function(id){
   var el=document.getElementById(id);
@@ -243,6 +241,16 @@ function closeConfirm(){document.getElementById('confirmScreen').classList.remov
 document.getElementById('confirmOk').addEventListener('click',function(){closeConfirm();if(confirmAction)confirmAction();});
 var confirmExtraAction=null;
 document.getElementById('confirmExtra').addEventListener('click',function(){closeConfirm();if(confirmExtraAction)confirmExtraAction();});
+function askClearAll(){
+  showConfirm('Xóa tất cả? / 清除全部？',
+    'Xóa số đếm, giống và số lô, giữ người đếm.\n清除計數、品種與批號，保留點花人員。',
+    'Xóa / 清除',function(){
+      clearCounts();
+      ['variety','batch'].forEach(function(id){
+        document.getElementById(id).value='';state[id]='';});
+      save();
+    });
+}
 function clearCounts(){
   state.a={};state.b={};state.hist=[];state.last=null;save();render();
   if(document.body.classList.contains('collapsed'))toggleMeta();
