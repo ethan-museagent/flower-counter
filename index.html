@@ -357,9 +357,9 @@ function matrixCells(recs){
   var cells=[];
   recs.forEach(function(rec,i){
     var r0=i*15+1; // block height 13 + 2 gap rows, stacked vertically
-    cells.push([r0,1,'批號 '+(rec.batch||''),6]);
-    cells.push([r0,2,rec.date||'',6]);
-    cells.push([r0,3,rec.counter||'',6]);
+    cells.push([r0,1,'日期',6]);cells.push([r0,2,rec.date||'',6]);
+    cells.push([r0,3,'批號',6]);cells.push([r0,4,rec.batch||'',6]);
+    cells.push([r0,5,'點花人員',6]);cells.push([r0,6,rec.counter||'',6]);
     var head=['花朵數','全開 nohet','1nu','2nu','3nu','4nu','5nu','6+nu'];
     head.forEach(function(x,j){cells.push([r0+1,1+j,x,7]);});
     for(var f=1;f<=11;f++){
