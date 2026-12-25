@@ -25,7 +25,7 @@
   main{flex:1;padding:6px;min-height:0;display:flex;overflow:hidden}
   #board{flex:1;display:flex;min-height:0}
   .grid{flex:1;display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));grid-template-rows:30px repeat(11,minmax(0,1fr));gap:4px}
-  .gridB{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);gap:6px}
+  .gridB{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,minmax(0,1fr));gap:6px}
   .head{min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:#ffe9a8;line-height:1.1}
   .rowlab{display:flex;align-items:center;justify-content:center;font-weight:800;background:#1b4a31;border-radius:8px;font-size:min(14px,2.6dvh);line-height:1;min-height:0;overflow:hidden}
   .cell{min-width:0;overflow:hidden;border:0;border-radius:8px;background:#f4f7f2;color:#123;font-size:min(20px,3.4dvh);line-height:1;font-weight:800;padding:0;min-height:0;user-select:none;-webkit-user-select:none}
