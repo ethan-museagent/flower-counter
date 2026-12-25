@@ -281,7 +281,7 @@ function askFinish(){
     downloadWeekXlsx(wk+(state.mode==='A'?'_花苞數':'_只看花'),arr.filter(function(r){return r.mode===state.mode;}));
   });
 }
-var LABELS=["批號","品種","日期","點花人員","模式","花梗","大豆","0.5朵","1朵","2朵","3朵","4朵","5朵","6朵","7朵","8朵","9朵","10朵","11朵","12朵以上","TOTAL","全開","1苞","2苞","3苞","4苞","5苞","6+苞","總苞數"];
+var LABELS=["批號","品種","日期","點花人員","花梗","大豆","0.5朵","1朵","2朵","3朵","4朵","5朵","6朵","7朵","8朵","9朵","10朵","11朵","12朵以上","TOTAL","全開","1苞","2苞","3苞","4苞","5苞","6+苞","總苞數"];
 function isoWeekName(dateStr){
   var d=dateStr?new Date(dateStr+"T12:00:00"):new Date();
   var day=(d.getDay()+6)%7;
@@ -303,7 +303,7 @@ function buildRecord(){
   var total=0;for(var i=1;i<=12;i++)total+=fd[i]||0;
   var vals=[document.getElementById('batch').value,document.getElementById('variety').value,
     document.getElementById('date').value,document.getElementById('counter').value,
-    state.mode==='A'?'花數＋苞數':'只看花數',detail.canh||0,detail.nlon||0,detail.sapno||0];
+    detail.canh||0,detail.nlon||0,detail.sapno||0];
   for(var j=1;j<=12;j++)vals.push(fd[j]||0);
   vals.push(total);
   for(var b=0;b<=6;b++)vals.push(bd[b]||0);
@@ -334,7 +334,18 @@ function flowerCells(recs){
   var cells=[];
   var n=LABELS.indexOf('TOTAL')+1;
   LABELS.slice(0,n).forEach(function(l,r){cells.push([r+1,1,l,l==='TOTAL'?2:1]);});
-  recs.forEach(function(rec,i){rec.vals.slice(0,n).forEach(function(v,r){
+  recs.forEach(function(rec,i){
+    var d=rec.detail||{},fd={};
+    Object.keys(d).forEach(function(k){
+      if(k[0]==='T')fd[k==='T12+'?12:+k.slice(1)]=d[k]||0;
+      else if(k.indexOf('F_')>0){var f=+k.split('F_')[0];fd[f]=(fd[f]||0)+(d[k]||0);}
+    });
+    var tot=0;for(var j=1;j<=12;j++)tot+=fd[j]||0;
+    var vals=[rec.batch||'',rec.variety||'',rec.date||'',rec.counter||'',
+      d.canh||0,d.nlon||0,d.sapno||0];
+    for(var j2=1;j2<=12;j2++)vals.push(fd[j2]||0);
+    vals.push(tot);
+    vals.slice(0,n).forEach(function(v,r){
     cells.push([r+1,i+2,v,r===n-1?3:(r<2?5:4)]);});});
   return cells;
 }
