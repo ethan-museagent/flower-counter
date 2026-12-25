@@ -61,8 +61,9 @@
   <div class="meta">
     <div><label>Ngày đếm / 日期</label><input id="date" type="date"></div>
     <div><label>Người đếm / 點花人員</label><input id="counter" placeholder="F2-K6"></div>
-    <div><label>Giống / 品種</label><input id="variety" placeholder="0665"></div>
-    <div><label>Số lô / 批號</label><input id="batch" placeholder="ZA26023"></div>
+    <div><label>Mã NV / 員工編號 *</label><input id="empId" placeholder="NV001"></div>
+    <div><label>Giống / 品種 *</label><input id="variety" placeholder="0665"></div>
+    <div><label>Số lô / 批號 *</label><input id="batch" placeholder="ZA26023"></div>
   </div>
   <div class="tabs">
     <button id="tabA" class="on" onclick="setMode('A')">Hoa + Nụ / 花數＋苞數</button>
@@ -100,7 +101,7 @@ var COLS=[{k:'0',vi:'Nở hết',zh:'全開'},{k:'1',vi:'1 nụ',zh:'1苞'},{k:'
 var ENDPOINT='https://script.google.com/macros/s/AKfycbyfXTGixYDI_917zrxdb0NzaC2e5d-lY0kQ8UTViWXBwCkpCNnblUJ0rHAlIOMZENHj/exec';
 var state=JSON.parse(localStorage.getItem('demhoa')||'null')||{mode:'A',a:{},b:{},hist:[],last:null};
 var minus=false, audioCtx=null, activePointers={};
-['date','counter','variety','batch'].forEach(function(id){
+['date','counter','empId','variety','batch'].forEach(function(id){
   var el=document.getElementById(id);
   el.value=state[id]||(id==='date'?new Date().toISOString().slice(0,10):'');
   el.addEventListener('input',function(){state[id]=el.value;save();});
@@ -212,7 +213,7 @@ function render(){
 function summaryText(){
   var lines=[];
   lines.push('Ngày đếm / 日期: '+document.getElementById('date').value);
-  lines.push('Người đếm / 點花人員: '+document.getElementById('counter').value);
+  lines.push('Người đếm / 點花人員: '+document.getElementById('counter').value+'  Mã NV / 員工編號: '+document.getElementById('empId').value);
   lines.push('Giống / 品種: '+document.getElementById('variety').value+'  Số lô / 批號: '+document.getElementById('batch').value);
   if(state.mode==='A'){
     lines.push('Hoa\\Nụ\t'+COLS.map(function(c){return c.vi;}).join('\t'));
@@ -245,6 +246,19 @@ function clearCounts(){
   if(document.body.classList.contains('collapsed'))toggleMeta();
 }
 function askFinish(){
+  var req=[['variety','Giống / 品種'],['batch','Số lô / 批號'],['empId','Mã NV / 員工編號']];
+  var missing=req.filter(function(r){return !document.getElementById(r[0]).value.trim();});
+  req.forEach(function(r){
+    document.getElementById(r[0]).style.borderColor=
+      document.getElementById(r[0]).value.trim()?'':'#d33';
+  });
+  if(missing.length){
+    if(document.body.classList.contains('collapsed'))toggleMeta();
+    showConfirm('⚠️ Thiếu thông tin / 資料未填',
+      'Vui lòng điền: / 請填寫：\n'+missing.map(function(r){return '• '+r[1];}).join('\n'),
+      'Đã hiểu / 知道了',null);
+    return;
+  }
   var text=summaryText();
   showConfirm('Xác nhận hoàn thành? / 確認完成？',text,'✓ Hoàn thành / 完成送出',function(){
     var rec=buildRecord();
@@ -257,7 +271,7 @@ function askFinish(){
     downloadWeekXlsx(wk+(state.mode==='A'?'_花苞數':'_只看花'),arr.filter(function(r){return r.mode===state.mode;}));
   });
 }
-var LABELS=["批號","品種","日期","點花人員","模式","花梗","大豆","0.5朵","1朵","2朵","3朵","4朵","5朵","6朵","7朵","8朵","9朵","10朵","11朵","12朵以上","TOTAL","全開","1苞","2苞","3苞","4苞","5苞","6+苞","總苞數"];
+var LABELS=["批號","品種","日期","點花人員","員工編號","模式","花梗","大豆","0.5朵","1朵","2朵","3朵","4朵","5朵","6朵","7朵","8朵","9朵","10朵","11朵","12朵以上","TOTAL","全開","1苞","2苞","3苞","4苞","5苞","6+苞","總苞數"];
 function isoWeekName(dateStr){
   var d=dateStr?new Date(dateStr+"T12:00:00"):new Date();
   var day=(d.getDay()+6)%7;
@@ -279,12 +293,13 @@ function buildRecord(){
   var total=0;for(var i=1;i<=12;i++)total+=fd[i]||0;
   var vals=[document.getElementById('batch').value,document.getElementById('variety').value,
     document.getElementById('date').value,document.getElementById('counter').value,
+    document.getElementById('empId').value,
     state.mode==='A'?'花數＋苞數':'只看花數',detail.canh||0,detail.nlon||0,detail.sapno||0];
   for(var j=1;j<=12;j++)vals.push(fd[j]||0);
   vals.push(total);
   for(var b=0;b<=6;b++)vals.push(bd[b]||0);
   vals.push(tb);
-  return {date:document.getElementById('date').value,variety:document.getElementById('variety').value||'未填品種',batch:document.getElementById('batch').value,counter:document.getElementById('counter').value,mode:state.mode,detail:detail,vals:vals};
+  return {date:document.getElementById('date').value,variety:document.getElementById('variety').value||'未填品種',batch:document.getElementById('batch').value,counter:document.getElementById('counter').value,emp:document.getElementById('empId').value,mode:state.mode,detail:detail,vals:vals};
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function colName(n){var s='';while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26;}return s;}
@@ -324,7 +339,7 @@ function matrixCells(recs){
     var c0=i*9+1; // block width 8 + 1 gap column
     cells.push([1,c0,'批號 '+(rec.batch||''),6]);
     cells.push([1,c0+1,rec.date||'',6]);
-    cells.push([1,c0+2,rec.counter||'',6]);
+    cells.push([1,c0+2,(rec.counter||'')+(rec.emp?' ('+rec.emp+')':''),6]);
     var head=['花朵數','全開 nohet','1nu','2nu','3nu','4nu','5nu','6+nu'];
     head.forEach(function(x,j){cells.push([2,c0+j,x,7]);});
     for(var f=1;f<=11;f++){
@@ -421,7 +436,7 @@ function downloadWeekXlsxLocal(wk,arr){
     groups[name].recs.push(r);
   });
   if(!order.length){order=['未填品種'];groups['未填品種']={mode:'B',recs:[]};}
-  var sheets='',rels='',ct='';
+  var sheets='',rels='',ct='<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
   var files=[];
   order.forEach(function(name,i){
     sheets+='<sheet name="'+esc(name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';
@@ -450,7 +465,7 @@ function downloadWeekXlsxLocal(wk,arr){
     +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
     +'<xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
     +'<xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
-    +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
     +'<xf numFmtId="0" fontId="2" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
     +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" applyFont="1" xfId="0"/>'
     +'<xf numFmtId="0" fontId="2" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
