@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f5c3d">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Đếm hoa / 點花計數器</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  html,body{height:100%}
+  body{margin:0 auto;max-width:560px;box-shadow:0 0 0 1px #1b4a31;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f2e1f;color:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  header{padding:8px 10px;background:#123d29;flex:none}
+  .titlebar{display:flex;align-items:center;gap:8px}
+  h1{font-size:17px;margin:0;flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  .titlebar button{white-space:nowrap;padding:8px 10px;border:0;border-radius:8px;font-size:14px;font-weight:800;background:#265c3e;color:#fff}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .meta label{font-size:11px;color:#bfe3cf;display:block}
+  .meta input{width:100%;padding:8px;border:0;border-radius:8px;font-size:16px;margin-top:2px}
+  body.collapsed .meta{display:none}
+  .tabs{display:flex;gap:6px;margin-top:8px}
+  .tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-size:14px;font-weight:700;background:#265c3e;color:#dff3e7}
+  .tabs button.on{background:#e9b949;color:#231a00}
+  main{flex:1;padding:6px;min-height:0;display:flex;overflow:hidden}
+  #board{flex:1;display:flex;min-height:0}
+  .grid{flex:1;display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));grid-template-rows:30px repeat(11,minmax(0,1fr));gap:4px}
+  .gridB{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);gap:6px}
+  .head{min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:#ffe9a8;line-height:1.1}
+  .rowlab{display:flex;align-items:center;justify-content:center;font-weight:800;background:#1b4a31;border-radius:8px;font-size:min(14px,2.6dvh);line-height:1;min-height:0;overflow:hidden}
+  .cell{min-width:0;overflow:hidden;border:0;border-radius:8px;background:#f4f7f2;color:#123;font-size:min(20px,3.4dvh);line-height:1;font-weight:800;padding:0;min-height:0;user-select:none;-webkit-user-select:none}
+  .cell small{display:block;font-size:11px;font-weight:600;color:#567}
+  .cell.hot{background:#ffe9a8}
+  .cell.last{outline:3px solid #e9b949;outline-offset:-3px}
+  .cell.flash{background:#7ed491!important}
+  .bar{flex:none;background:#123d29;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .bar .tot{flex:1 1 100%;font-size:15px;font-weight:700;color:#ffe9a8}
+  .bar button{flex:1;padding:12px 4px;border:0;border-radius:9px;font-size:15px;font-weight:800}
+  #undo{background:#fff;color:#123}
+  #minus{background:#265c3e;color:#fff}
+  #minus.on{background:#c0392b;color:#fff}
+  #finish{background:#e9b949;color:#231a00}
+  .overlay{position:fixed;inset:0;background:rgba(6,24,15,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:20;padding:24px;text-align:center}
+  .overlay.show{display:flex}
+  .overlay .big{font-size:26px;font-weight:800}
+  .overlay input[type=range]{width:85%;height:44px}
+  .overlay>*{max-width:560px;width:100%}
+  .overlay pre{white-space:pre-wrap;background:#fff;color:#123;border-radius:10px;padding:14px;font-size:15px;text-align:left;max-height:55dvh;overflow:auto;width:100%}
+  .overlay .row{display:flex;gap:8px;width:100%}
+  .overlay .row button{flex:1;padding:14px;border:0;border-radius:9px;font-size:16px;font-weight:800}
+  .ok{background:#e9b949;color:#231a00}.cancel{background:#fff;color:#123}.danger{background:#c0392b;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div class="titlebar">
+    <h1>🌸 Đếm hoa / 點花計數器</h1>
+    <button id="collapseBtn" onclick="toggleMeta()">Thu gọn / 收起</button>
+    <button onclick="lock()">🔒 Khóa / 鎖定</button>
+  </div>
+  <div class="meta">
+    <div><label>Ngày đếm / 日期</label><input id="date" type="date"></div>
+    <div><label>Người đếm / 點花人員</label><input id="counter" placeholder="F2-K6"></div>
+    <div><label>Giống / 品種</label><input id="variety" placeholder="0665"></div>
+    <div><label>Số lô / 批號</label><input id="batch" placeholder="ZA26023"></div>
+  </div>
+  <div class="tabs">
+    <button id="tabA" class="on" onclick="setMode('A')">Hoa + Nụ / 花數＋苞數</button>
+    <button id="tabB" onclick="setMode('B')">Chỉ đếm hoa / 只看花數</button>
+  </div>
+</header>
+<main><div id="board"></div></main>
+<div class="bar">
+  <div class="tot" id="totals"></div>
+  <button id="undo" onclick="undo()">↩ Hoàn tác / 復原</button>
+  <button id="minus" onclick="toggleMinus()">−1</button>
+  <button id="finish" onclick="askFinish()">✓ Xong / 完成</button>
+</div>
+
+<div class="overlay" id="lockScreen">
+  <div class="big">🔒 Đã khóa / 已鎖定</div>
+  <div>Trượt để mở khóa / 滑動解鎖</div>
+  <input type="range" id="unlock" min="0" max="100" value="0">
+</div>
+
+<div class="overlay" id="confirmScreen">
+  <div class="big" id="confirmTitle"></div>
+  <pre id="confirmText"></pre>
+  <div class="row">
+    <button class="cancel" onclick="closeConfirm()">Quay lại / 返回</button>
+    <button class="ok" id="confirmOk"></button>
+    <button class="danger" id="confirmExtra" style="display:none"></button>
+    <a id="confirmLink" target="_blank" rel="noopener" style="display:none;background:#e9b949;color:#222;font-weight:700;border-radius:10px;padding:14px;text-align:center;text-decoration:none;font-size:17px">⬇ Tải file / 點此下載檔案</a>
+  </div>
+</div>
+
+<script>
+var ROWS=[1,2,3,4,5,6,7,8,9,10,11];
+var COLS=[{k:'0',vi:'Nở hết',zh:'全開'},{k:'1',vi:'1 nụ',zh:'1苞'},{k:'2',vi:'2 nụ',zh:'2苞'},{k:'3',vi:'3 nụ',zh:'3苞'},{k:'4',vi:'4 nụ',zh:'4苞'},{k:'5',vi:'5 nụ',zh:'5苞'},{k:'6',vi:'6+ nụ',zh:'6+苞'}];
+var ENDPOINT='https://script.google.com/macros/s/AKfycbyfXTGixYDI_917zrxdb0NzaC2e5d-lY0kQ8UTViWXBwCkpCNnblUJ0rHAlIOMZENHj/exec';
+var state=JSON.parse(localStorage.getItem('demhoa')||'null')||{mode:'A',a:{},b:{},hist:[],last:null};
+var minus=false, audioCtx=null, activePointers={};
+['date','counter','variety','batch'].forEach(function(id){
+  var el=document.getElementById(id);
+  el.value=state[id]||(id==='date'?new Date().toISOString().slice(0,10):'');
+  el.addEventListener('input',function(){state[id]=el.value;save();});
+});
+function save(){localStorage.setItem('demhoa',JSON.stringify(state));}
+function setMode(m){state.mode=m;save();render();}
+function toggleMinus(){minus=!minus;document.getElementById('minus').className=minus?'on':'';}
+function toggleMeta(){
+  document.body.classList.toggle('collapsed');
+  document.getElementById('collapseBtn').textContent=document.body.classList.contains('collapsed')?'Mở / 展開':'Thu gọn / 收起';
+}
+function lock(){document.getElementById('lockScreen').classList.add('show');document.getElementById('unlock').value=0;}
+document.getElementById('unlock').addEventListener('change',function(e){
+  if(+e.target.value>=90)document.getElementById('lockScreen').classList.remove('show');
+  e.target.value=0;
+});
+function feedback(el){
+  if(navigator.vibrate)navigator.vibrate(20);
+  else{
+    try{
+      audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.frequency.value=880;g.gain.value=0.08;o.connect(g);g.connect(audioCtx.destination);
+      o.start();o.stop(audioCtx.currentTime+0.07);
+    }catch(e){}
+  }
+  if(el){el.classList.add('flash');setTimeout(function(){el.classList.remove('flash');},160);}
+}
+function keepAwake(){
+  if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)keepAwake();});
+function tap(key,el){
+  var bag=state.mode==='A'?state.a:state.b;
+  var d=minus?-1:1;
+  if((bag[key]||0)+d<0)return;
+  bag[key]=(bag[key]||0)+d;
+  state.hist.push({mode:state.mode,key:key,d:d});
+  state.last=state.mode+':'+key;
+  if(!document.body.classList.contains('collapsed'))toggleMeta();
+  keepAwake();save();render();feedback(document.querySelector('[data-key="'+key+'"]'));
+}
+function undo(){
+  var h=state.hist.pop();if(!h)return;
+  var bag=h.mode==='A'?state.a:state.b;
+  bag[h.key]=Math.max(0,(bag[h.key]||0)-h.d);
+  state.last=null;save();render();
+}
+function bindCells(){
+  document.querySelectorAll('.cell').forEach(function(el){
+    el.addEventListener('pointerdown',function(e){
+      if(Object.keys(activePointers).length>0)return; // 第二指／手掌不算
+      if(e.clientX<8||e.clientX>window.innerWidth-8)return; // 邊緣不算
+      activePointers[e.pointerId]={x:e.clientX,y:e.clientY,key:el.dataset.key,el:el};
+      e.preventDefault();
+    });
+    el.addEventListener('pointerup',function(e){
+      var p=activePointers[e.pointerId];delete activePointers[e.pointerId];
+      if(!p)return;
+      if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)return; // 移動＝滑動，不計數
+      tap(p.key,p.el);
+    });
+    el.addEventListener('pointercancel',function(e){delete activePointers[e.pointerId];});
+    el.addEventListener('contextmenu',function(e){e.preventDefault();});
+  });
+}
+function totals(){
+  var stems=0,flowers=0,buds=0;
+  if(state.mode==='A'){
+    Object.keys(state.a).forEach(function(k){var v=state.a[k],p=k.split('_');stems+=v;flowers+=v*parseInt(p[0]);buds+=v*parseInt(p[1]);});
+  }else{
+    Object.keys(state.b).forEach(function(k){if(k[0]==='T'){stems+=state.b[k];flowers+=state.b[k]*(k==='T12+'?12:parseInt(k.slice(1)));}});
+  }
+  return {stems:stems,flowers:flowers,buds:buds};
+}
+function render(){
+  document.getElementById('tabA').className=state.mode==='A'?'on':'';
+  document.getElementById('tabB').className=state.mode==='B'?'on':'';
+  var html='';
+  if(state.mode==='A'){
+    html='<div class="grid"><div></div>'+COLS.map(function(c){return '<div class="head">'+c.vi+'<br>'+c.zh+'</div>';}).join('');
+    ROWS.forEach(function(r){
+      html+='<div class="rowlab">'+r+'F</div>';
+      COLS.forEach(function(c){
+        var k=r+'F_'+c.k,v=state.a[k]||0;
+        html+='<button class="cell'+(v?' hot':'')+(state.last==='A:'+k?' last':'')+'" data-key="'+k+'">'+(v||'')+'</button>';
+      });
+    });
+    html+='</div>';
+  }else{
+    html='<div class="gridB">';
+    ROWS.concat(['12+']).forEach(function(r){
+      var k='T'+r,v=state.b[k]||0;
+      html+='<button class="cell'+(v?' hot':'')+(state.last==='B:'+k?' last':'')+'" data-key="'+k+'"><small>Hoa / 花數</small>'+r+'<small>'+(v?v+' cành / 梗':'')+'</small></button>';
+    });
+    [['canh','Cành','花梗'],['nlon','Nụ lớn','大豆'],['sapno','Sắp nở','0.5朵']].forEach(function(x){
+      var v=state.b[x[0]]||0;
+      html+='<button class="cell'+(v?' hot':'')+(state.last==='B:'+x[0]?' last':'')+'" data-key="'+x[0]+'"><small>'+x[2]+'</small>'+x[1]+'<small>'+(v||'')+'</small></button>';
+    });
+    html+='</div>';
+  }
+  document.getElementById('board').innerHTML=html;
+  bindCells();
+  var t=totals();
+  document.getElementById('totals').textContent=state.mode==='A'
+    ?'Tổng: '+t.stems+' cành / 梗 · '+t.flowers+' hoa / 花 · '+t.buds+' nụ / 苞'
+    :'Tổng: '+t.stems+' cành / 梗 · '+t.flowers+' hoa / 花';
+}
+function summaryText(){
+  var lines=[];
+  lines.push('Ngày đếm / 日期: '+document.getElementById('date').value);
+  lines.push('Người đếm / 點花人員: '+document.getElementById('counter').value);
+  lines.push('Giống / 品種: '+document.getElementById('variety').value+'  Số lô / 批號: '+document.getElementById('batch').value);
+  if(state.mode==='A'){
+    lines.push('Hoa\\Nụ\t'+COLS.map(function(c){return c.vi;}).join('\t'));
+    ROWS.forEach(function(r){lines.push(r+'F\t'+COLS.map(function(c){return state.a[r+'F_'+c.k]||0;}).join('\t'));});
+  }else{
+    ROWS.concat(['12+']).forEach(function(r){lines.push('Hoa '+r+': '+(state.b['T'+r]||0));});
+    lines.push('Cành: '+(state.b.canh||0)+'  Nụ lớn: '+(state.b.nlon||0)+'  Sắp nở: '+(state.b.sapno||0));
+  }
+  lines.push(document.getElementById('totals').textContent);
+  return lines.join('\n');
+}
+var confirmAction=null;
+function showConfirm(title,text,okLabel,fn,extraLabel,extraFn){
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmText').textContent=text;
+  document.getElementById('confirmOk').textContent=okLabel;
+  document.getElementById('confirmLink').style.display='none';
+  var ex=document.getElementById('confirmExtra');
+  if(extraLabel){ex.style.display='';ex.textContent=extraLabel;confirmExtraAction=extraFn;}
+  else{ex.style.display='none';confirmExtraAction=null;}
+  confirmAction=fn;
+  document.getElementById('confirmScreen').classList.add('show');
+}
+function closeConfirm(){document.getElementById('confirmScreen').classList.remove('show');}
+document.getElementById('confirmOk').addEventListener('click',function(){closeConfirm();if(confirmAction)confirmAction();});
+var confirmExtraAction=null;
+document.getElementById('confirmExtra').addEventListener('click',function(){closeConfirm();if(confirmExtraAction)confirmExtraAction();});
+function clearCounts(){
+  state.a={};state.b={};state.hist=[];state.last=null;save();render();
+  if(document.body.classList.contains('collapsed'))toggleMeta();
+}
+function askFinish(){
+  var text=summaryText();
+  showConfirm('Xác nhận hoàn thành? / 確認完成？',text,'✓ Hoàn thành / 完成送出',function(){
+    var rec=buildRecord();
+    var wk=isoWeekName(rec.date);
+    var key='demhoa_week_'+wk;
+    var arr=[];
+    try{arr=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}
+    arr.push(rec);
+    localStorage.setItem(key,JSON.stringify(arr));
+    downloadWeekXlsx(wk+(state.mode==='A'?'_花苞數':'_只看花'),arr.filter(function(r){return r.mode===state.mode;}));
+  });
+}
+var LABELS=["批號","品種","日期","點花人員","模式","花梗","大豆","0.5朵","1朵","2朵","3朵","4朵","5朵","6朵","7朵","8朵","9朵","10朵","11朵","12朵以上","TOTAL","全開","1苞","2苞","3苞","4苞","5苞","6+苞","總苞數"];
+function isoWeekName(dateStr){
+  var d=dateStr?new Date(dateStr+"T12:00:00"):new Date();
+  var day=(d.getDay()+6)%7;
+  d.setDate(d.getDate()-day+3);
+  var y=d.getFullYear();
+  var ft=new Date(y,0,4);var fd=(ft.getDay()+6)%7;ft.setDate(ft.getDate()-fd+3);
+  var w=1+Math.round((d-ft)/(7*864e5));
+  return y+"W"+(w<10?"0":"")+w+"_apollo點花數";
+}
+function buildRecord(){
+  var detail=state.mode==='A'?state.a:state.b;
+  var fd={},bd={},tb=0;
+  if(state.mode==='A'){
+    Object.keys(detail).forEach(function(k){var p=k.split('_'),f=+p[0],b=+p[1],v=detail[k]||0;
+      fd[f]=(fd[f]||0)+v;bd[b]=(bd[b]||0)+v;tb+=v*b;});
+  }else{
+    Object.keys(detail).forEach(function(k){if(k[0]==='T')fd[k==='T12+'?12:+k.slice(1)]=detail[k]||0;});
+  }
+  var total=0;for(var i=1;i<=12;i++)total+=fd[i]||0;
+  var vals=[document.getElementById('batch').value,document.getElementById('variety').value,
+    document.getElementById('date').value,document.getElementById('counter').value,
+    state.mode==='A'?'花數＋苞數':'只看花數',detail.canh||0,detail.nlon||0,detail.sapno||0];
+  for(var j=1;j<=12;j++)vals.push(fd[j]||0);
+  vals.push(total);
+  for(var b=0;b<=6;b++)vals.push(bd[b]||0);
+  vals.push(tb);
+  return {date:document.getElementById('date').value,variety:document.getElementById('variety').value||'未填品種',batch:document.getElementById('batch').value,counter:document.getElementById('counter').value,mode:state.mode,detail:detail,vals:vals};
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function colName(n){var s='';while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26;}return s;}
+function cellsXml(cells,cols,freeze){
+  var rows={};
+  cells.forEach(function(c){(rows[c[0]]=rows[c[0]]||[]).push(c);});
+  var out='';
+  Object.keys(rows).sort(function(a,b){return a-b;}).forEach(function(r){
+    out+='<row r="'+r+'">';
+    rows[r].sort(function(a,b){return a[1]-b[1];}).forEach(function(c){
+      var ref=colName(c[1])+r,v=c[2];
+      var s=c[3]?' s="'+c[3]+'"':'';
+      out+=v===null?'<c r="'+ref+'"'+s+'/>':typeof v==='number'?'<c r="'+ref+'"'+s+'><v>'+v+'</v></c>'
+        :'<c r="'+ref+'"'+s+' t="inlineStr"><is><t>'+esc(v)+'</t></is></c>';
+    });
+    out+='</row>';
+  });
+  var view=freeze?'<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" topLeftCell="B1" activePane="topRight" state="frozen"/></sheetView></sheetViews>':'';
+  var colXml=cols?'<cols>'+cols+'</cols>':'';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+view+colXml+'<sheetData>'+out+'</sheetData></worksheet>';
+}
+function flowerCells(recs){
+  var cells=[];
+  var n=LABELS.indexOf('TOTAL')+1;
+  LABELS.slice(0,n).forEach(function(l,r){cells.push([r+1,1,l,l==='TOTAL'?2:1]);});
+  recs.forEach(function(rec,i){rec.vals.slice(0,n).forEach(function(v,r){
+    cells.push([r+1,i+2,v,r===n-1?3:(r<2?5:4)]);});});
+  return cells;
+}
+function flowerSheetXml(recs){
+  var cols='<col min="1" max="1" width="13" customWidth="1"/><col min="2" max="200" width="15" customWidth="1"/>';
+  return cellsXml(flowerCells(recs),cols,true);
+}
+function matrixCells(recs){
+  var cells=[];
+  recs.forEach(function(rec,i){
+    var c0=i*9+1; // block width 8 + 1 gap column
+    cells.push([1,c0,'批號 '+(rec.batch||''),6]);
+    cells.push([1,c0+1,rec.date||'',6]);
+    cells.push([1,c0+2,rec.counter||'',6]);
+    var head=['花朵數','全開 nohet','1nu','2nu','3nu','4nu','5nu','6+nu'];
+    head.forEach(function(x,j){cells.push([2,c0+j,x,7]);});
+    for(var f=1;f<=11;f++){
+      cells.push([f+2,c0,f+'F',8]);
+      for(var b=0;b<=6;b++){
+        var v=(rec.detail||{})[f+'F_'+b]||(rec.detail||{})[f+'_'+b]||0;
+        cells.push([f+2,c0+1+b,v||null,4]);
+      }
+    }
+  });
+  return cells;
+}
+function matrixSheetXml(recs){
+  var cols='<col min="1" max="300" width="12" customWidth="1"/>';
+  return cellsXml(matrixCells(recs),cols,false);
+}
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){CRC_TABLE=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC_TABLE[n]=c>>>0;}}
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  var enc=new TextEncoder(),parts=[],central=[],offset=0;
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    var head=new DataView(new ArrayBuffer(30));
+    head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,0x0800,true);
+    head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+    head.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(head.buffer),name,data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true);cen.setUint32(16,crc,true);
+    cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),name);
+    offset+=30+name.length+data.length;
+  });
+  var cenSize=central.reduce(function(s,p){return s+p.length;},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+  return new Blob(parts.concat(central,[new Uint8Array(end.buffer)]),
+    {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function downloadWeekXlsx(wk,arr){
+  var groups0={},order0=[];
+  arr.forEach(function(r){
+    var v=String(r.variety).replace(/[\[\]\*\?\/\\:]/g,'_');
+    var name=(r.mode==='A'?v+'（花苞）':v).slice(0,31);
+    if(!groups0[name]){groups0[name]={mode:r.mode,recs:[]};order0.push(name);}
+    groups0[name].recs.push(r);
+  });
+  if(!order0.length){order0=['未填品種'];groups0['未填品種']={mode:'B',recs:[]};}
+  var payload={filename:wk,sheets:order0.map(function(name){
+    var g=groups0[name];
+    return {name:name,freeze:g.mode!=='A',colWidth:g.mode==='A'?85:105,
+      cells:g.mode==='A'?matrixCells(g.recs):flowerCells(g.recs)};
+  })};
+  if(!(window.google&&google.script&&google.script.run)){
+    downloadWeekXlsxLocal(wk,arr);
+    showConfirm('✅ Đã tải file / 已下載檔案',wk+'.xlsx\nFile đã lưu trên thiết bị / 檔案已存到裝置下載資料夾',
+      'Xóa, lô tiếp theo / 清除打下一筆',clearCounts);
+    return;
+  }
+  showConfirm('Đang tạo file... / 產生檔案中','Vui lòng đợi / 請稍候幾秒','Quay lại / 返回',null);
+  function go(url){
+    showConfirm('✅ File đã sẵn sàng / 檔案已產生',wk+'.xlsx\nBấm nút vàng để tải / 按黃色按鈕下載到裝置',
+      'Xóa, lô tiếp theo / 清除打下一筆',clearCounts);
+    var link=document.getElementById('confirmLink');
+    link.href=url;link.style.display='block';
+  }
+  function fail(){
+    showConfirm('⚠️ Không tải được / 下載失敗','Kiểm tra mạng rồi thử lại / 檢查網路後再試一次','Quay lại / 返回',null);
+  }
+  if(window.google&&google.script&&google.script.run){
+    google.script.run.withSuccessHandler(go).withFailureHandler(fail)
+      .generateFile(JSON.stringify(payload));
+  }else{
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(res){if(!res.ok)throw new Error('fail');go(res.url);})
+    .catch(fail);
+  }
+}
+function downloadWeekXlsxLocal(wk,arr){
+  var groups={},order=[];
+  arr.forEach(function(r){
+    var v=String(r.variety).replace(/[\[\]\*\?\/\\:]/g,'_');
+    var name=(r.mode==='A'?v+'（花苞）':v).slice(0,31);
+    if(!groups[name]){groups[name]={mode:r.mode,recs:[]};order.push(name);}
+    groups[name].recs.push(r);
+  });
+  if(!order.length){order=['未填品種'];groups['未填品種']={mode:'B',recs:[]};}
+  var sheets='',rels='',ct='';
+  var files=[];
+  order.forEach(function(name,i){
+    sheets+='<sheet name="'+esc(name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';
+    rels+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';
+    ct+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+    files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',
+      data:groups[name].mode==='A'?matrixSheetXml(groups[name].recs):flowerSheetXml(groups[name].recs)});
+  });
+  files.push({name:'xl/styles.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +"<fonts count=\"3\"><font><name val=\"Calibri\"/><family val=\"2\"/><sz val=\"11\"/></font>"
+    +"<font><name val=\"Calibri\"/><family val=\"2\"/><b/><sz val=\"11\"/><color rgb=\"FFFFFFFF\"/></font>"
+    +"<font><name val=\"Calibri\"/><family val=\"2\"/><b/><sz val=\"11\"/></font></fonts>"
+    +'<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+    +'<fill><patternFill patternType="solid"><fgColor rgb="FF1F5C3D"/><bgColor rgb="FF1F5C3D"/></patternFill></fill>'
+    +'<fill><patternFill patternType="solid"><fgColor rgb="FFE9B949"/><bgColor rgb="FFE9B949"/></patternFill></fill>'
+    +'<fill><patternFill patternType="solid"><fgColor rgb="FFFFF3CD"/><bgColor rgb="FFFFF3CD"/></patternFill></fill>'
+    +'<fill><patternFill patternType="solid"><fgColor rgb="FFFFF200"/><bgColor rgb="FFFFF200"/></patternFill></fill>'
+    +'<fill><patternFill patternType="solid"><fgColor rgb="FFDDE8D5"/><bgColor rgb="FFDDE8D5"/></patternFill></fill></fills>'
+    +'<borders count="2"><border/><border>'
+    +'<left style="thin"><color rgb="FFB9C4BC"/></left><right style="thin"><color rgb="FFB9C4BC"/></right>'
+    +'<top style="thin"><color rgb="FFB9C4BC"/></top><bottom style="thin"><color rgb="FFB9C4BC"/></bottom></border></borders>'
+    +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    +'<cellXfs count="9">'
+    +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" applyFont="1" xfId="0"/>'
+    +'<xf numFmtId="0" fontId="2" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf>'
+    +'</cellXfs><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleLight16"/><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'});
+  files.unshift({name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+ct+'</Types>'});
+  files.splice(1,0,{name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'});
+  files.splice(2,0,{name:'xl/workbook.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets+'</sheets><calcPr calcId="124519" fullCalcOnLoad="1"/></workbook>'});
+  files.splice(3,0,{name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'<Relationship Id="rId100" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(zipStore(files));
+  a.download=wk+'.xlsx';
+  a.target='_blank';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+render();keepAwake();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
