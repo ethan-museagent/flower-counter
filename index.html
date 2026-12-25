@@ -334,17 +334,17 @@ function flowerSheetXml(recs){
 function matrixCells(recs){
   var cells=[];
   recs.forEach(function(rec,i){
-    var c0=i*9+1; // block width 8 + 1 gap column
-    cells.push([1,c0,'批號 '+(rec.batch||''),6]);
-    cells.push([1,c0+1,rec.date||'',6]);
-    cells.push([1,c0+2,rec.counter||'',6]);
+    var r0=i*15+1; // block height 13 + 2 gap rows, stacked vertically
+    cells.push([r0,1,'批號 '+(rec.batch||''),6]);
+    cells.push([r0,2,rec.date||'',6]);
+    cells.push([r0,3,rec.counter||'',6]);
     var head=['花朵數','全開 nohet','1nu','2nu','3nu','4nu','5nu','6+nu'];
-    head.forEach(function(x,j){cells.push([2,c0+j,x,7]);});
+    head.forEach(function(x,j){cells.push([r0+1,1+j,x,7]);});
     for(var f=1;f<=11;f++){
-      cells.push([f+2,c0,f+'F',8]);
+      cells.push([r0+1+f,1,f+'F',8]);
       for(var b=0;b<=6;b++){
         var v=(rec.detail||{})[f+'F_'+b]||(rec.detail||{})[f+'_'+b]||0;
-        cells.push([f+2,c0+1+b,v||null,4]);
+        cells.push([r0+1+f,2+b,v||null,4]);
       }
     }
   });
